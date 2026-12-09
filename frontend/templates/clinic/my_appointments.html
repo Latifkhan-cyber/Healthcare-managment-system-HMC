@@ -131,11 +131,36 @@
                                 <a href="{% url 'clinic:patient_detail' appt.patient.patient_id|default:appt.patient.id %}" class="btn-icon success" title="Patient Medical History">
                                     <i class="fas fa-file-medical"></i>
                                 </a>
+                                {% if appt.status == 'PENDING' or appt.status == 'CONFIRMED' %}
+                                    <a href="{% url 'clinic:cancel_appointment' appt.id %}" class="btn-icon danger" title="Cancel Appointment" onclick="return confirm('Cancel this appointment for {{ appt.patient.get_full_name|default:appt.patient.username }}?')">
+                                        <i class="fas fa-times"></i>
+                                    </a>
+                                {% endif %}
                             {% else %}
                                 {% if appt.status == 'PENDING' %}
-                                    <a href="{% url 'clinic:make_payment' appt.id %}" class="btn-primary btn-sm" style="text-decoration: none;">
-                                        <i class="fas fa-credit-card"></i> Pay
-                                    </a>
+                                    {% if appt.payment and appt.payment.status == 'PENDING' and appt.payment.method != 'CASH' %}
+                                        <!-- Online proof already submitted, awaiting verification -->
+                                        <span style="display:inline-flex; align-items:center; gap:5px; background:#fffbeb; color:#92400e; border:1px solid #fde68a; border-radius:999px; padding:4px 10px; font-size:0.72rem; font-weight:700;">
+                                            <i class="fas fa-clock"></i> Awaiting Verification
+                                        </span>
+                                    {% elif appt.payment and appt.payment.status == 'PENDING' and appt.payment.method == 'CASH' %}
+                                        <!-- Cash on arrival registered -->
+                                        <span style="display:inline-flex; align-items:center; gap:5px; background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; border-radius:999px; padding:4px 10px; font-size:0.72rem; font-weight:700;">
+                                            <i class="fas fa-hand-holding-dollar"></i> Cash on Arrival
+                                        </span>
+                                    {% elif appt.payment and appt.payment.status == 'FAILED' %}
+                                        <!-- Payment rejected — allow resubmit -->
+                                        <span style="display:inline-flex; align-items:center; gap:5px; background:#fef2f2; color:#991b1b; border:1px solid #fecaca; border-radius:999px; padding:4px 10px; font-size:0.72rem; font-weight:700; margin-right:4px;">
+                                            <i class="fas fa-exclamation-circle"></i> Payment Rejected
+                                        </span>
+                                        <a href="{% url 'clinic:make_payment' appt.id %}" class="btn-primary btn-sm" style="text-decoration:none;">
+                                            <i class="fas fa-redo"></i> Resubmit
+                                        </a>
+                                    {% else %}
+                                        <a href="{% url 'clinic:make_payment' appt.id %}" class="btn-primary btn-sm" style="text-decoration: none;">
+                                            <i class="fas fa-credit-card"></i> Pay
+                                        </a>
+                                    {% endif %}
                                 {% endif %}
                                 {% if appt.status == 'PENDING' or appt.status == 'CONFIRMED' %}
                                     <a href="{% url 'clinic:reschedule_appointment' appt.id %}" class="btn-icon warning" title="Reschedule">

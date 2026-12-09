@@ -236,10 +236,13 @@ def get_doctor_slots(request):
 def cancel_appointment(request, appointment_id):
     if request.user.role in ('ADMIN', 'RECEPTIONIST'):
         appointment = get_object_or_404(Appointment, id=appointment_id)
+    elif request.user.role == 'DOCTOR':
+        # Doctor can cancel appointments assigned to them
+        appointment = get_object_or_404(Appointment, id=appointment_id, doctor=request.user)
     else:
-        appointment = get_object_or_404(
-            Appointment, id=appointment_id, patient=request.user
-        )
+        # Patient can only cancel their own appointments
+        appointment = get_object_or_404(Appointment, id=appointment_id, patient=request.user)
+
     if request.method == 'POST':
         if appointment.status in ('PENDING', 'CONFIRMED'):
             appointment.status = 'CANCELLED'
@@ -247,11 +250,17 @@ def cancel_appointment(request, appointment_id):
             if hasattr(appointment, 'queue_token'):
                 appointment.queue_token.is_active = False
                 appointment.queue_token.save()
-            messages.success(request, "Appointment cancelled.")
+            # Notify patient when doctor or admin cancels
+            if request.user.role in ('DOCTOR', 'ADMIN', 'RECEPTIONIST'):
+                create_notification(
+                    recipient=appointment.patient,
+                    title="Appointment Cancelled",
+                    message=f"Your appointment with Dr. {appointment.doctor.get_full_name()} on {appointment.appointment_date.strftime('%B %d, %Y')} at {appointment.time_slot} has been cancelled.",
+                    notification_type='APPOINTMENT_CANCELLED',
+                )
+            messages.success(request, "Appointment cancelled successfully.")
         else:
             messages.error(request, "This appointment cannot be cancelled.")
-        if request.user.role in ('ADMIN', 'RECEPTIONIST'):
-            return redirect('dashboard')
         return redirect('clinic:my_appointments')
     return render(request, 'clinic/cancel_appointment.html', {
         'appointment': appointment

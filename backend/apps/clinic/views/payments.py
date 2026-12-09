@@ -36,6 +36,16 @@ def make_payment(request, appointment_id):
         messages.info(request, "This appointment has already been paid.")
         return redirect('clinic:payment_receipt', payment_id=existing_payment.id)
 
+    # Block re-submission if online proof is already pending verification
+    if existing_payment and existing_payment.status == 'PENDING' and existing_payment.method != 'CASH':
+        messages.info(
+            request,
+            f"Your {existing_payment.get_method_display()} payment proof (Ref: {existing_payment.transaction_id or '—'}) "
+            "is already submitted and awaiting verification by reception. "
+            "Your appointment will be confirmed shortly."
+        )
+        return redirect('clinic:my_appointments')
+
     # Ensure PaymentSettings exists
     payment_settings = PaymentSettings.objects.first()
     if not payment_settings:
@@ -83,17 +93,56 @@ def make_payment(request, appointment_id):
                 messages.success(request, f"Payment of PKR {payment.amount} confirmed for {appointment.patient.get_full_name()}!")
                 return redirect('clinic:payment_receipt', payment_id=payment.id)
             else:
-                # Patient digital submission or cash selection
+                # Patient submission — always PENDING until staff verify
+                payment.status = 'PENDING'
+                payment.amount = appointment.doctor.consultation_fee or 1500
+                payment.save()
+                # Appointment stays PENDING until payment confirmed by staff
+
                 if method == 'CASH':
-                    payment.status = 'PENDING'
-                    payment.save()
-                    appointment.save()
-                    messages.success(request, "Cash on Arrival selected. Please pay at the clinic reception desk upon arrival.")
+                    messages.success(
+                        request,
+                        "Cash on Arrival registered. Please pay PKR "
+                        f"{payment.amount} at the reception desk when you arrive."
+                    )
+                    # Notify reception about pending cash payment
+                    for staff in User.objects.filter(role__in=['ADMIN', 'RECEPTIONIST']):
+                        create_notification(
+                            recipient=staff,
+                            title="Cash Payment Pending — Patient Arriving",
+                            message=(
+                                f"{appointment.patient.get_full_name()} "
+                                f"(ID: {appointment.patient.patient_id or appointment.patient.username}) "
+                                f"has selected Cash on Arrival for Dr. {appointment.doctor.get_full_name()} "
+                                f"on {appointment.appointment_date.strftime('%B %d, %Y')} at {appointment.time_slot}. "
+                                f"Amount: PKR {payment.amount}."
+                            ),
+                            notification_type='PAYMENT_RECEIVED',
+                        )
                 else:
-                    payment.status = 'PENDING'
-                    payment.save()
-                    appointment.save()
-                    messages.success(request, "Payment proof submitted successfully! Your appointment will be confirmed by reception.")
+                    tid = payment.transaction_id or '—'
+                    has_proof = bool(payment.payment_proof)
+                    messages.success(
+                        request,
+                        f"Payment proof submitted ({payment.get_method_display()}, Ref: {tid}). "
+                        "Reception will verify and confirm your appointment shortly."
+                    )
+                    # Notify ALL admin/receptionist staff immediately
+                    for staff in User.objects.filter(role__in=['ADMIN', 'RECEPTIONIST']):
+                        create_notification(
+                            recipient=staff,
+                            title=f"Online Payment Proof Received — Needs Verification",
+                            message=(
+                                f"{appointment.patient.get_full_name()} "
+                                f"(ID: {appointment.patient.patient_id or appointment.patient.username}) "
+                                f"submitted {payment.get_method_display()} payment of PKR {payment.amount} "
+                                f"for Dr. {appointment.doctor.get_full_name()} "
+                                f"on {appointment.appointment_date.strftime('%B %d, %Y')} at {appointment.time_slot}. "
+                                f"Ref: {tid}. Proof: {'Yes' if has_proof else 'No'}. "
+                                "Please verify and confirm the appointment."
+                            ),
+                            notification_type='PAYMENT_RECEIVED',
+                        )
 
                 return redirect('clinic:my_appointments')
     else:
