@@ -2,64 +2,236 @@
 {% block public_content %}
 <div class="auth-wrapper">
     <div class="auth-card wide">
+
         <div class="form-header auth-header">
             <div class="auth-icon">
                 <i class="fas fa-user-plus"></i>
             </div>
-            <h2>Create Account</h2>
-            <p>Join Healthcare for better healthcare</p>
+            <h2>Create Patient Account</h2>
+            <p>Register to book appointments and manage your health records</p>
         </div>
 
-        <form method="post">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="post" novalidate>
             {% csrf_token %}
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                {% for field in form %}
-                <div class="form-group" style="{% if field.name in 'username,email,address' %}grid-column: span 2;{% endif %}">
-                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                    {{ field }}
-                    {% if field.errors %}
-                        <div class="form-error">{{ field.errors.0 }}</div>
-                    {% endif %}
-                    {% if field.help_text and field.name != 'password' %}
-                        <small style="color: var(--gray-500); font-size: 0.75rem;">{{ field.help_text }}</small>
+
+            <!-- Row 1: First & Last Name -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="form-group">
+                    <label for="{{ form.first_name.id_for_label }}">
+                        First Name <span style="color:var(--danger)">*</span>
+                    </label>
+                    <input type="text"
+                           name="{{ form.first_name.html_name }}"
+                           id="{{ form.first_name.id_for_label }}"
+                           class="form-control{% if form.first_name.errors %} is-invalid{% endif %}"
+                           placeholder="First name"
+                           value="{{ form.first_name.value|default:'' }}"
+                           required>
+                    {% if form.first_name.errors %}
+                        <div class="form-error">{{ form.first_name.errors.0 }}</div>
                     {% endif %}
                 </div>
-                {% endfor %}
+                <div class="form-group">
+                    <label for="{{ form.last_name.id_for_label }}">
+                        Last Name <span style="color:var(--danger)">*</span>
+                    </label>
+                    <input type="text"
+                           name="{{ form.last_name.html_name }}"
+                           id="{{ form.last_name.id_for_label }}"
+                           class="form-control{% if form.last_name.errors %} is-invalid{% endif %}"
+                           placeholder="Last name"
+                           value="{{ form.last_name.value|default:'' }}"
+                           required>
+                    {% if form.last_name.errors %}
+                        <div class="form-error">{{ form.last_name.errors.0 }}</div>
+                    {% endif %}
+                </div>
             </div>
-            <button type="submit" class="btn-primary btn-lg btn-block" style="width: 100%; justify-content: center; margin-top: 8px;">
-                <i class="fas fa-check-circle"></i>
-                Register Now
+
+            <!-- Row 2: Username -->
+            <div class="form-group">
+                <label for="{{ form.username.id_for_label }}">
+                    Username <span style="color:var(--danger)">*</span>
+                </label>
+                <input type="text"
+                       name="{{ form.username.html_name }}"
+                       id="{{ form.username.id_for_label }}"
+                       class="form-control{% if form.username.errors %} is-invalid{% endif %}"
+                       placeholder="Choose a username (letters, numbers, _)"
+                       value="{{ form.username.value|default:'' }}"
+                       autocomplete="username"
+                       required>
+                {% if form.username.errors %}
+                    <div class="form-error">{{ form.username.errors.0 }}</div>
+                {% endif %}
+            </div>
+
+            <!-- Row 3: Email -->
+            <div class="form-group">
+                <label for="{{ form.email.id_for_label }}">
+                    Email Address <span style="color:var(--danger)">*</span>
+                </label>
+                <input type="email"
+                       name="{{ form.email.html_name }}"
+                       id="{{ form.email.id_for_label }}"
+                       class="form-control{% if form.email.errors %} is-invalid{% endif %}"
+                       placeholder="you@example.com"
+                       value="{{ form.email.value|default:'' }}"
+                       autocomplete="email"
+                       required>
+                {% if form.email.errors %}
+                    <div class="form-error">{{ form.email.errors.0 }}</div>
+                {% endif %}
+            </div>
+
+            <!-- Row 4: Phone -->
+            <div class="form-group">
+                <label for="{{ form.phone.id_for_label }}">
+                    Phone Number <span style="color:var(--danger)">*</span>
+                </label>
+                <input type="tel"
+                       name="{{ form.phone.html_name }}"
+                       id="{{ form.phone.id_for_label }}"
+                       class="form-control{% if form.phone.errors %} is-invalid{% endif %}"
+                       placeholder="0300-1234567"
+                       value="{{ form.phone.value|default:'' }}"
+                       pattern="^[0+][0-9\s\-]{9,14}$"
+                       maxlength="15"
+                       autocomplete="tel"
+                       required>
+                <div class="form-help">Pakistani number e.g. 0300-1234567 or +923001234567</div>
+                {% if form.phone.errors %}
+                    <div class="form-error">{{ form.phone.errors.0 }}</div>
+                {% endif %}
+            </div>
+
+            <!-- Row 5: Gender & Date of Birth -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="form-group">
+                    <label for="{{ form.gender.id_for_label }}">Gender</label>
+                    {{ form.gender }}
+                    {% if form.gender.errors %}
+                        <div class="form-error">{{ form.gender.errors.0 }}</div>
+                    {% endif %}
+                </div>
+                <div class="form-group">
+                    <label for="{{ form.date_of_birth.id_for_label }}">Date of Birth</label>
+                    <input type="date"
+                           name="{{ form.date_of_birth.html_name }}"
+                           id="{{ form.date_of_birth.id_for_label }}"
+                           class="form-control{% if form.date_of_birth.errors %} is-invalid{% endif %}"
+                           value="{{ form.date_of_birth.value|default:'' }}"
+                           max="{% now 'Y-m-d' %}">
+                    {% if form.date_of_birth.errors %}
+                        <div class="form-error">{{ form.date_of_birth.errors.0 }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Row 6: Address -->
+            <div class="form-group">
+                <label for="{{ form.address.id_for_label }}">Address <span style="color:var(--gray-400); font-size:0.8rem;">(optional)</span></label>
+                <input type="text"
+                       name="{{ form.address.html_name }}"
+                       id="{{ form.address.id_for_label }}"
+                       class="form-control{% if form.address.errors %} is-invalid{% endif %}"
+                       placeholder="Your home address"
+                       value="{{ form.address.value|default:'' }}">
+                {% if form.address.errors %}
+                    <div class="form-error">{{ form.address.errors.0 }}</div>
+                {% endif %}
+            </div>
+
+            <!-- Row 7: Passwords -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="form-group">
+                    <label for="{{ form.password1.id_for_label }}">
+                        Password <span style="color:var(--danger)">*</span>
+                    </label>
+                    <div style="position:relative;">
+                        <input type="password"
+                               name="{{ form.password1.html_name }}"
+                               id="{{ form.password1.id_for_label }}"
+                               class="form-control{% if form.password1.errors %} is-invalid{% endif %}"
+                               placeholder="Create a password"
+                               autocomplete="new-password"
+                               required>
+                        <button type="button" onclick="togglePwd('{{ form.password1.id_for_label }}')"
+                                style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--gray-400);">
+                            <i class="fas fa-eye" id="eye_{{ form.password1.id_for_label }}"></i>
+                        </button>
+                    </div>
+                    {% if form.password1.errors %}
+                        <div class="form-error">{{ form.password1.errors.0 }}</div>
+                    {% endif %}
+                </div>
+                <div class="form-group">
+                    <label for="{{ form.password2.id_for_label }}">
+                        Confirm Password <span style="color:var(--danger)">*</span>
+                    </label>
+                    <div style="position:relative;">
+                        <input type="password"
+                               name="{{ form.password2.html_name }}"
+                               id="{{ form.password2.id_for_label }}"
+                               class="form-control{% if form.password2.errors %} is-invalid{% endif %}"
+                               placeholder="Repeat your password"
+                               autocomplete="new-password"
+                               required>
+                        <button type="button" onclick="togglePwd('{{ form.password2.id_for_label }}')"
+                                style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--gray-400);">
+                            <i class="fas fa-eye" id="eye_{{ form.password2.id_for_label }}"></i>
+                        </button>
+                    </div>
+                    {% if form.password2.errors %}
+                        <div class="form-error">{{ form.password2.errors.0 }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Non-field errors -->
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">{{ form.non_field_errors.0 }}</div>
+            {% endif %}
+
+            <button type="submit" class="btn-primary btn-lg" style="width:100%; justify-content:center; margin-top:8px;">
+                <i class="fas fa-check-circle"></i> Create Account
             </button>
         </form>
 
-        <div class="auth-footer">
+        <div class="auth-footer" style="text-align:center; margin-top:20px;">
             Already have an account? <a href="{% url 'login' %}">Sign In</a>
         </div>
     </div>
 </div>
 
 <style>
-    input[type="text"], input[type="password"], input[type="email"], select, textarea {
-        width: 100%;
-        padding: 11px 14px;
-        border: 1.5px solid var(--gray-200);
-        border-radius: var(--border-radius);
-        font-size: 0.9rem;
-        font-family: var(--font-sans);
-        transition: all var(--transition-base);
-    }
-    input:focus, select:focus, textarea:focus {
-        outline: none;
-        border-color: var(--primary-400);
-        box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.1);
-    }
-    input[type="date"] {
-        width: 100%;
-        padding: 11px 14px;
-        border: 1.5px solid var(--gray-200);
-        border-radius: var(--border-radius);
-        font-size: 0.9rem;
-        font-family: var(--font-sans);
-    }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-weight: 600; font-size: 0.85rem; color: var(--gray-700); margin-bottom: 6px; }
+.form-control { width: 100%; padding: 11px 14px; border: 1.5px solid var(--gray-200); border-radius: var(--border-radius); font-size: 0.9rem; font-family: var(--font-sans); color: var(--gray-800); background: white; transition: border-color 0.2s; }
+.form-control:focus { outline: none; border-color: var(--primary-400); box-shadow: 0 0 0 3px rgba(20,184,166,0.1); }
+.form-control.is-invalid { border-color: var(--danger); }
+.form-help { font-size: 0.75rem; color: var(--gray-500); margin-top: 4px; }
+.form-error { color: var(--danger); font-size: 0.78rem; margin-top: 4px; display: flex; align-items: center; gap: 4px; }
+.auth-card.wide { max-width: 640px; }
 </style>
+
+<script>
+function togglePwd(id) {
+    const input = document.getElementById(id);
+    const icon  = document.getElementById('eye_' + id);
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'fas fa-eye-slash';
+    } else {
+        input.type = 'password';
+        icon.className = 'fas fa-eye';
+    }
+}
+</script>
 {% endblock %}
